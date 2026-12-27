@@ -16,6 +16,11 @@
 
 RGBController_Virtual::RGBController_Virtual(RGBController_Setup* setup)
 {
+    /*-----------------------------------------------------*\
+    | The real controllers apply the color calibration      |
+    \*-----------------------------------------------------*/
+    color_calibration_allowed = false;
+
     UpdateVirtualController(setup);
 }
 

@@ -1395,6 +1395,17 @@ void RGBController_LogitechHIDPP20::OnRepaintRequest()
             sent_colors[i] = HIDPP20_UNCOMMITTED;
         }
     }
+
+    /*-----------------------------------------------------*\
+    | Calibrated colors are only sent through the device    |
+    | thread                                                |
+    \*-----------------------------------------------------*/
+    if(HasColorCalibration())
+    {
+        UpdateLEDsInternal();
+        return;
+    }
+
     DeviceUpdateLEDs();
 }
 

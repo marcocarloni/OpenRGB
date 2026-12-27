@@ -1,0 +1,53 @@
+/*---------------------------------------------------------*\
+| ColorCalibration.h                                        |
+|                                                           |
+|   Optional per-device color calibration, applied to the   |
+|   per-LED colors right before they are sent to a device   |
+|                                                           |
+|   This file is part of the OpenRGB project                |
+|   SPDX-License-Identifier: GPL-2.0-or-later               |
+\*---------------------------------------------------------*/
+
+#pragma once
+
+#include <mutex>
+#include <string>
+#include <vector>
+#include <nlohmann/json.hpp>
+#include "RGBControllerInterface.h"
+
+#define COLOR_CALIBRATION_SETTINGS_KEY  "ColorCalibration"
+
+/*---------------------------------------------------------*\
+| Calibration of one kind of device.                        |
+|                                                           |
+|   name:             part of the device name, any case     |
+|   red, green, blue: how much of each channel to use, in % |
+|   depth:            in %, 100 leaves the color as it is,  |
+|                     more lowers the weaker channels for   |
+|                     LEDs that wash colors out.  Greys are |
+|                     not changed by it.                    |
+\*---------------------------------------------------------*/
+typedef struct
+{
+    std::string     name;
+    int             red;
+    int             green;
+    int             blue;
+    int             depth;
+} color_calibration_entry;
+
+class ColorCalibration
+{
+public:
+    static ColorCalibration*    get();
+
+    static RGBColor             Calibrate(RGBColor color, const color_calibration_entry& entry);
+
+    void                        Configure(const nlohmann::json& settings);
+    bool                        Find(const std::string& device_name, color_calibration_entry& entry);
+
+private:
+    std::mutex                              mutex;
+    std::vector<color_calibration_entry>    entries;
+};

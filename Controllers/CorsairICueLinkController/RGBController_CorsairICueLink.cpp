@@ -150,7 +150,18 @@ void RGBController_CorsairICueLink::KeepaliveThread()
     {
         if((std::chrono::steady_clock::now() - last_commit_time) > std::chrono::seconds(5))
         {
-            DeviceUpdateLEDs();
+            /*---------------------------------------------*\
+            | Calibrated colors are only sent through the   |
+            | device thread                                 |
+            \*---------------------------------------------*/
+            if(HasColorCalibration())
+            {
+                UpdateLEDsInternal();
+            }
+            else
+            {
+                DeviceUpdateLEDs();
+            }
         }
         std::this_thread::sleep_for(1s);
     }

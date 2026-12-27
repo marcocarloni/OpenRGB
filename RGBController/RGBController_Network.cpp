@@ -18,6 +18,11 @@ RGBController_Network::RGBController_Network(NetworkClient * client_ptr, unsigne
 {
     client  = client_ptr;
     dev_id  = dev_id_val;
+
+    /*-----------------------------------------------------*\
+    | The server applies the color calibration              |
+    \*-----------------------------------------------------*/
+    color_calibration_allowed = false;
 }
 
 RGBController_Network::~RGBController_Network()

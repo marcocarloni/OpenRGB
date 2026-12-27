@@ -16,6 +16,7 @@
 #include <thread>
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <mutex>
 #include <shared_mutex>
 #include "RGBControllerInterface.h"
@@ -299,6 +300,7 @@ protected:
     unsigned int            LEDsInZone(unsigned int zone);
     void                    SetupColors();
     void                    UpdateLEDsInternal();
+    bool                    HasColorCalibration();
 
     /*-----------------------------------------------------*\
     | Functions to be implemented in device implementation  |
@@ -352,6 +354,17 @@ private:
     | for HID hotplug path tracking                         |
     \*-----------------------------------------------------*/
     std::string             detection_path;
+
+    /*-----------------------------------------------------*\
+    | Color calibration.  Controllers that pass their       |
+    | colors on to other controllers must not apply it.     |
+    \*-----------------------------------------------------*/
+    void                    CallDeviceWithCalibratedColors(const std::function<void()>& device_call);
+
+protected:
+    bool                    color_calibration_allowed = true;
+
+private:
 
     /*-----------------------------------------------------*\
     | Certain internal OpenRGB framework classes can modify |

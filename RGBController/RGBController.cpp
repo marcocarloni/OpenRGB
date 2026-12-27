@@ -10,8 +10,10 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
 #include <mutex>
 #include <thread>
+#include "ColorCalibration.h"
 #include "LogManager.h"
 #include "RGBController.h"
 #include "StringUtils.h"
@@ -2030,22 +2032,14 @@ void RGBController::UpdateLEDs()
 
 void RGBController::UpdateZoneLEDs(int zone)
 {
-    AccessMutex.lock_shared();
-    DeviceMutex.lock();
-    DeviceUpdateZoneLEDs(zone);
-    DeviceMutex.unlock();
-    AccessMutex.unlock_shared();
+    CallDeviceWithCalibratedColors([&]() { DeviceUpdateZoneLEDs(zone); });
 
     SignalUpdate(RGBCONTROLLER_UPDATE_REASON_UPDATELEDS);
 }
 
 void RGBController::UpdateSingleLED(int led)
 {
-    AccessMutex.lock_shared();
-    DeviceMutex.lock();
-    DeviceUpdateSingleLED(led);
-    DeviceMutex.unlock();
-    AccessMutex.unlock_shared();
+    CallDeviceWithCalibratedColors([&]() { DeviceUpdateSingleLED(led); });
 
     SignalUpdate(RGBCONTROLLER_UPDATE_REASON_UPDATELEDS);
 }
@@ -2077,6 +2071,59 @@ void RGBController::SaveMode()
     AccessMutex.unlock_shared();
 
     SignalUpdate(RGBCONTROLLER_UPDATE_REASON_SAVEMODE);
+}
+
+bool RGBController::HasColorCalibration()
+{
+    color_calibration_entry calibration;
+
+    return(color_calibration_allowed && ColorCalibration::get()->Find(name, calibration));
+}
+
+void RGBController::CallDeviceWithCalibratedColors(const std::function<void()>& device_call)
+{
+    color_calibration_entry calibration;
+
+    /*-----------------------------------------------------*\
+    | Without a calibration for this device, the colors are |
+    | sent as they are                                      |
+    \*-----------------------------------------------------*/
+    if(!color_calibration_allowed || !ColorCalibration::get()->Find(name, calibration))
+    {
+        AccessMutex.lock_shared();
+        DeviceMutex.lock();
+        device_call();
+        DeviceMutex.unlock();
+        AccessMutex.unlock_shared();
+
+        return;
+    }
+
+    /*-----------------------------------------------------*\
+    | Zones point into the color buffer, so it has to be    |
+    | changed in place.  Hold the exclusive lock so that    |
+    | nobody reads the calibrated colors, then put the      |
+    | original ones back.                                   |
+    \*-----------------------------------------------------*/
+    AccessMutex.lock();
+    DeviceMutex.lock();
+
+    std::vector<RGBColor> original_colors = colors;
+
+    for(std::size_t color_idx = 0; color_idx < colors.size(); color_idx++)
+    {
+        colors[color_idx] = ColorCalibration::Calibrate(colors[color_idx], calibration);
+    }
+
+    device_call();
+
+    if(colors.size() == original_colors.size())
+    {
+        std::copy(original_colors.begin(), original_colors.end(), colors.begin());
+    }
+
+    DeviceMutex.unlock();
+    AccessMutex.unlock();
 }
 
 void RGBController::DeviceCallThreadFunction()
@@ -2111,42 +2158,22 @@ void RGBController::DeviceCallThreadFunction()
         {
             if(flags & CONTROLLER_FLAG_RESET_BEFORE_UPDATE)
             {
-                AccessMutex.lock_shared();
-                CallFlag_UpdateMode = false;
-                DeviceMutex.lock();
-                DeviceUpdateMode();
-                DeviceMutex.unlock();
-                AccessMutex.unlock_shared();
+                CallDeviceWithCalibratedColors([&]() { CallFlag_UpdateMode = false; DeviceUpdateMode(); });
             }
             else
             {
-                AccessMutex.lock_shared();
-                DeviceMutex.lock();
-                DeviceUpdateMode();
-                DeviceMutex.unlock();
-                CallFlag_UpdateMode = false;
-                AccessMutex.unlock_shared();
+                CallDeviceWithCalibratedColors([&]() { DeviceUpdateMode(); CallFlag_UpdateMode = false; });
             }
         }
         if(update_leds == true)
         {
             if(flags & CONTROLLER_FLAG_RESET_BEFORE_UPDATE)
             {
-                AccessMutex.lock_shared();
-                CallFlag_UpdateLEDs = false;
-                DeviceMutex.lock();
-                DeviceUpdateLEDs();
-                DeviceMutex.unlock();
-                AccessMutex.unlock_shared();
+                CallDeviceWithCalibratedColors([&]() { CallFlag_UpdateLEDs = false; DeviceUpdateLEDs(); });
             }
             else
             {
-                AccessMutex.lock_shared();
-                DeviceMutex.lock();
-                DeviceUpdateLEDs();
-                DeviceMutex.unlock();
-                CallFlag_UpdateLEDs = false;
-                AccessMutex.unlock_shared();
+                CallDeviceWithCalibratedColors([&]() { DeviceUpdateLEDs(); CallFlag_UpdateLEDs = false; });
             }
         }
         else
