@@ -521,6 +521,10 @@
         <translation>Colore di prova</translation>
     </message>
     <message>
+        <source>Depth has no effect on this color. To set it, use a mixed color such as pale blue, pink or orange.</source>
+        <translation>L&apos;intensità non ha effetto su questo colore. Per regolarla usa un colore misto, come celestino, rosa o arancione.</translation>
+    </message>
+    <message>
         <source>No devices found.</source>
         <translation>Nessun dispositivo trovato.</translation>
     </message>

@@ -7,6 +7,7 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
 #include <QEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -45,6 +46,26 @@ static const test_color test_colors[] =
     { QT_TRANSLATE_NOOP("OpenRGBCalibrationPage", "Green"),             ToRGBColor(  0, 255,   0) },
     { QT_TRANSLATE_NOOP("OpenRGBCalibrationPage", "Moving rainbow"),    ToRGBColor(  0,   0,   0) },
 };
+
+/*---------------------------------------------------------*\
+| Depth lowers the channels that are weaker than the        |
+| strongest one, unless they are off already                |
+\*---------------------------------------------------------*/
+static bool DepthChangesColor(RGBColor color)
+{
+    int channels[3] = { (int)RGBGetRValue(color), (int)RGBGetGValue(color), (int)RGBGetBValue(color) };
+    int strongest   = std::max(channels[0], std::max(channels[1], channels[2]));
+
+    for(int channel : channels)
+    {
+        if((channel > 0) && (channel < strongest))
+        {
+            return(true);
+        }
+    }
+
+    return(false);
+}
 
 static const int TEST_COLOR_COUNT   = sizeof(test_colors) / sizeof(test_colors[0]);
 static const int TEST_COLOR_NORMAL  = 0;
@@ -90,6 +111,19 @@ OpenRGBCalibrationPage::OpenRGBCalibrationPage(QWidget *parent) :
     }
 
     test_buttons->button(TEST_COLOR_NORMAL)->setChecked(true);
+
+    /*-----------------------------------------------------*\
+    | Note for the test colors that depth does not change.  |
+    | It keeps its place, so that the page does not move.   |
+    \*-----------------------------------------------------*/
+    depth_label                 = new QLabel();
+    QSizePolicy depth_policy    = depth_label->sizePolicy();
+
+    depth_policy.setRetainSizeWhenHidden(true);
+    depth_label->setSizePolicy(depth_policy);
+    depth_label->setVisible(false);
+    test_layout->addWidget(depth_label, test_layout->rowCount(), 0, 1, TEST_COLOR_COLUMNS);
+
     page_layout->addWidget(test_group);
 
     /*-----------------------------------------------------*\
@@ -401,6 +435,8 @@ void OpenRGBCalibrationPage::OnTestColorClicked(int id)
         ColorCalibration::get()->SetTestColor(COLOR_CALIBRATION_TEST_COLOR, test_colors[id].color);
     }
 
+    depth_label->setVisible((id != TEST_COLOR_NORMAL) && (id != TEST_COLOR_RAINBOW) && !DepthChangesColor(test_colors[id].color));
+
     refresh_leds = true;
 }
 
@@ -484,6 +520,7 @@ void OpenRGBCalibrationPage::UpdateText()
     description_label->setText(tr("LEDs of different brands show the same color differently. Pick a test color and move the sliders until the devices look alike. Try white first, then a few vivid colors. The calibration is used for every color sent to the LEDs, but not for modes that run on the device itself."));
     enabled_checkbox->setText(tr("Enable Color Calibration"));
     test_group->setTitle(tr("Test color"));
+    depth_label->setText(tr("Depth has no effect on this color. To set it, use a mixed color such as pale blue, pink or orange."));
     no_devices_label->setText(tr("No devices found."));
     save_button->setText(tr("Save"));
     cancel_button->setText(tr("Cancel"));

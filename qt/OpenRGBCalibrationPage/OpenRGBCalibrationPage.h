@@ -71,6 +71,7 @@ private:
     QCheckBox*      enabled_checkbox;
     QGroupBox*      test_group;
     QButtonGroup*   test_buttons;
+    QLabel*         depth_label;
     QLabel*         no_devices_label;
     QWidget*        devices_widget;
     QVBoxLayout*    devices_layout;
