@@ -451,6 +451,93 @@
     </message>
 </context>
 <context>
+    <name>OpenRGBCalibrationPage</name>
+    <message>
+        <source>Normal lighting</source>
+        <translation>Luci normali</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>Bianco</translation>
+    </message>
+    <message>
+        <source>Pale blue</source>
+        <translation>Celestino</translation>
+    </message>
+    <message>
+        <source>Light blue</source>
+        <translation>Azzurro</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blu</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Viola</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Rosa</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rosso</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Arancione</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Giallo</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Moving rainbow</source>
+        <translation>Arcobaleno in movimento</translation>
+    </message>
+    <message>
+        <source>Depth</source>
+        <translation>Intensità</translation>
+    </message>
+    <message>
+        <source>More makes washed out colors deeper. White is not changed.</source>
+        <translation>Più alta rende più carichi i colori sbiaditi. Il bianco non cambia.</translation>
+    </message>
+    <message>
+        <source>LEDs of different brands show the same color differently. Pick a test color and move the sliders until the devices look alike. Try white first, then a few vivid colors. The calibration is used for every color sent to the LEDs, but not for modes that run on the device itself.</source>
+        <translation>I LED di marche diverse mostrano lo stesso colore in modo diverso. Scegli un colore di prova e muovi i cursori finché i dispositivi si somigliano. Prova prima il bianco, poi qualche colore vivo. La calibrazione vale per tutti i colori inviati ai LED, ma non per le modalità gestite dal dispositivo stesso.</translation>
+    </message>
+    <message>
+        <source>Enable Color Calibration</source>
+        <translation>Attiva la calibrazione dei colori</translation>
+    </message>
+    <message>
+        <source>Test color</source>
+        <translation>Colore di prova</translation>
+    </message>
+    <message>
+        <source>No devices found.</source>
+        <translation>Nessun dispositivo trovato.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Salva</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annulla</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Azzera</translation>
+    </message>
+</context>
+<context>
     <name>OpenRGBClientInfoPage</name>
     <message>
         <location filename="../OpenRGBClientInfoPage/OpenRGBClientInfoPage.ui" line="30"/>
@@ -831,6 +918,10 @@
 </context>
 <context>
     <name>OpenRGBDialog</name>
+    <message>
+        <source>Color Calibration</source>
+        <translation>Calibrazione colori</translation>
+    </message>
     <message>
         <location filename="../OpenRGBDialog/OpenRGBDialog.ui" line="14"/>
         <source>OpenRGB</source>

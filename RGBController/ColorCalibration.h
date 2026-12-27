@@ -37,17 +37,37 @@ typedef struct
     int             depth;
 } color_calibration_entry;
 
+/*---------------------------------------------------------*\
+| Test colors, shown in place of the colors of the devices  |
+| while a calibration is being set                          |
+\*---------------------------------------------------------*/
+enum
+{
+    COLOR_CALIBRATION_TEST_OFF,
+    COLOR_CALIBRATION_TEST_COLOR,
+    COLOR_CALIBRATION_TEST_RAINBOW,
+};
+
 class ColorCalibration
 {
 public:
     static ColorCalibration*    get();
 
     static RGBColor             Calibrate(RGBColor color, const color_calibration_entry& entry);
+    static bool                 IsEnabled(const nlohmann::json& settings);
+    static std::vector<color_calibration_entry>
+                                ParseEntries(const nlohmann::json& settings);
+    static int                  FindEntry(const std::vector<color_calibration_entry>& entries, const std::string& device_name);
 
     void                        Configure(const nlohmann::json& settings);
-    bool                        Find(const std::string& device_name, color_calibration_entry& entry);
+    void                        SetTestColor(int new_test_mode, RGBColor new_test_color = 0);
+
+    bool                        IsActive(const std::string& device_name);
+    void                        Apply(const std::string& device_name, std::vector<RGBColor>& colors);
 
 private:
     std::mutex                              mutex;
     std::vector<color_calibration_entry>    entries;
+    int                                     test_mode   = COLOR_CALIBRATION_TEST_OFF;
+    RGBColor                                test_color  = 0;
 };

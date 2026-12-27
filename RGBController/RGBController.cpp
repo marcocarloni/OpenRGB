@@ -2075,20 +2075,16 @@ void RGBController::SaveMode()
 
 bool RGBController::HasColorCalibration()
 {
-    color_calibration_entry calibration;
-
-    return(color_calibration_allowed && ColorCalibration::get()->Find(name, calibration));
+    return(color_calibration_allowed && ColorCalibration::get()->IsActive(name));
 }
 
 void RGBController::CallDeviceWithCalibratedColors(const std::function<void()>& device_call)
 {
-    color_calibration_entry calibration;
-
     /*-----------------------------------------------------*\
     | Without a calibration for this device, the colors are |
     | sent as they are                                      |
     \*-----------------------------------------------------*/
-    if(!color_calibration_allowed || !ColorCalibration::get()->Find(name, calibration))
+    if(!HasColorCalibration())
     {
         AccessMutex.lock_shared();
         DeviceMutex.lock();
@@ -2110,10 +2106,7 @@ void RGBController::CallDeviceWithCalibratedColors(const std::function<void()>& 
 
     std::vector<RGBColor> original_colors = colors;
 
-    for(std::size_t color_idx = 0; color_idx < colors.size(); color_idx++)
-    {
-        colors[color_idx] = ColorCalibration::Calibrate(colors[color_idx], calibration);
-    }
+    ColorCalibration::get()->Apply(name, colors);
 
     device_call();
 

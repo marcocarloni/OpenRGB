@@ -22,6 +22,7 @@
 #include "OpenRGBPluginsPage/OpenRGBPluginsPage.h"
 #include "OpenRGBSoftwareInfoPage.h"
 #include "OpenRGBSystemInfoPage.h"
+#include "OpenRGBCalibrationPage.h"
 #include "OpenRGBSupportedDevicesPage.h"
 #include "OpenRGBSettingsPage.h"
 #include "ManualDevicesSettingsPage/ManualDevicesSettingsPage.h"
@@ -89,6 +90,8 @@ private:
     OpenRGBSupportedDevicesPage *   SupportedPage;
     OpenRGBSettingsPage *           SettingsPage;
 
+    OpenRGBCalibrationPage *        CalibrationPage     = nullptr;
+
     ManualDevicesSettingsPage *     manualDevicesPage;
 
     PluginManager *                 plugin_manager      = nullptr;
@@ -136,6 +139,7 @@ private:
     void AddSoftwareInfoPage();
     void AddSupportedDevicesPage();
     void AddSettingsPage();
+    void AddCalibrationPage();
     void AddPluginsPage();
     void AddConsolePage();
     void RemoveConsolePage();

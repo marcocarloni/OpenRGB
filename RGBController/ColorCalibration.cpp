@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include "ColorCalibration.h"
 
@@ -32,6 +33,24 @@ static int GetPercent(const nlohmann::json& entry_json, const char* key, int min
     return((int)std::lround(std::min(std::max(value, (double)minimum), (double)maximum)));
 }
 
+static RGBColor GetRainbowColor(double turns)
+{
+    double        hue       = (turns - std::floor(turns)) * 6.0;
+    int           sector    = (int)hue;
+    unsigned char rising    = (unsigned char)((hue - sector) * 255.0);
+    unsigned char falling   = 255 - rising;
+
+    switch(sector)
+    {
+        case 0:     return(ToRGBColor(255,     rising,  0      ));
+        case 1:     return(ToRGBColor(falling, 255,     0      ));
+        case 2:     return(ToRGBColor(0,       255,     rising ));
+        case 3:     return(ToRGBColor(0,       falling, 255    ));
+        case 4:     return(ToRGBColor(rising,  0,       255    ));
+        default:    return(ToRGBColor(255,     0,       falling));
+    }
+}
+
 ColorCalibration* ColorCalibration::get()
 {
     static ColorCalibration instance;
@@ -39,13 +58,16 @@ ColorCalibration* ColorCalibration::get()
     return(&instance);
 }
 
-void ColorCalibration::Configure(const nlohmann::json& settings)
+bool ColorCalibration::IsEnabled(const nlohmann::json& settings)
+{
+    return(settings.is_object() && settings.contains("enabled") && settings["enabled"].is_boolean() && settings["enabled"].get<bool>());
+}
+
+std::vector<color_calibration_entry> ColorCalibration::ParseEntries(const nlohmann::json& settings)
 {
     std::vector<color_calibration_entry> new_entries;
 
-    if(settings.is_object()
-    && settings.contains("enabled") && settings["enabled"].is_boolean() && settings["enabled"].get<bool>()
-    && settings.contains("devices") && settings["devices"].is_array())
+    if(settings.is_object() && settings.contains("devices") && settings["devices"].is_array())
     {
         for(const nlohmann::json& entry_json : settings["devices"])
         {
@@ -56,7 +78,7 @@ void ColorCalibration::Configure(const nlohmann::json& settings)
 
             color_calibration_entry entry;
 
-            entry.name  = ToLower(entry_json["name"].get<std::string>());
+            entry.name  = entry_json["name"].get<std::string>();
             entry.red   = GetPercent(entry_json, "red",   0,  100);
             entry.green = GetPercent(entry_json, "green", 0,  100);
             entry.blue  = GetPercent(entry_json, "blue",  0,  100);
@@ -69,31 +91,97 @@ void ColorCalibration::Configure(const nlohmann::json& settings)
         }
     }
 
+    return(new_entries);
+}
+
+/*---------------------------------------------------------*\
+| Find the entry with the name of the device, else the      |
+| first one whose name is a part of it.  Returns -1 if      |
+| there is none.                                            |
+\*---------------------------------------------------------*/
+int ColorCalibration::FindEntry(const std::vector<color_calibration_entry>& entries, const std::string& device_name)
+{
+    if(entries.empty())
+    {
+        return(-1);
+    }
+
+    std::string device  = ToLower(device_name);
+    int         found   = -1;
+
+    for(std::size_t entry_idx = 0; entry_idx < entries.size(); entry_idx++)
+    {
+        std::string name = ToLower(entries[entry_idx].name);
+
+        if(name == device)
+        {
+            return((int)entry_idx);
+        }
+
+        if((found < 0) && (device.find(name) != std::string::npos))
+        {
+            found = (int)entry_idx;
+        }
+    }
+
+    return(found);
+}
+
+void ColorCalibration::Configure(const nlohmann::json& settings)
+{
+    std::vector<color_calibration_entry> new_entries;
+
+    if(IsEnabled(settings))
+    {
+        new_entries = ParseEntries(settings);
+    }
+
     std::lock_guard<std::mutex> guard(mutex);
     entries.swap(new_entries);
 }
 
-bool ColorCalibration::Find(const std::string& device_name, color_calibration_entry& entry)
+void ColorCalibration::SetTestColor(int new_test_mode, RGBColor new_test_color)
 {
     std::lock_guard<std::mutex> guard(mutex);
 
-    if(entries.empty())
+    test_mode   = new_test_mode;
+    test_color  = new_test_color;
+}
+
+bool ColorCalibration::IsActive(const std::string& device_name)
+{
+    std::lock_guard<std::mutex> guard(mutex);
+
+    return((test_mode != COLOR_CALIBRATION_TEST_OFF) || (FindEntry(entries, device_name) >= 0));
+}
+
+void ColorCalibration::Apply(const std::string& device_name, std::vector<RGBColor>& colors)
+{
+    std::lock_guard<std::mutex> guard(mutex);
+
+    if(test_mode == COLOR_CALIBRATION_TEST_COLOR)
     {
-        return(false);
+        std::fill(colors.begin(), colors.end(), test_color);
     }
-
-    std::string name = ToLower(device_name);
-
-    for(const color_calibration_entry& candidate : entries)
+    else if(test_mode == COLOR_CALIBRATION_TEST_RAINBOW)
     {
-        if(name.find(candidate.name) != std::string::npos)
+        double turns = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count() * 0.15;
+
+        for(std::size_t color_idx = 0; color_idx < colors.size(); color_idx++)
         {
-            entry = candidate;
-            return(true);
+            colors[color_idx] = GetRainbowColor(turns + ((double)color_idx / colors.size()));
         }
     }
 
-    return(false);
+    int entry_idx = FindEntry(entries, device_name);
+
+    if(entry_idx >= 0)
+    {
+        for(RGBColor& color : colors)
+        {
+            color = Calibrate(color, entries[entry_idx]);
+        }
+    }
 }
 
 RGBColor ColorCalibration::Calibrate(RGBColor color, const color_calibration_entry& entry)

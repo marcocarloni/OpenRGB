@@ -305,22 +305,9 @@ ResourceManager::ResourceManager()
     settings_manager->RegisterSettingsSchema("LogManager", QT_TRANSLATE_NOOP("Settings", "Log Manager"), logmanager_settings_schema);
 
     /*-----------------------------------------------------*\
-    | Create ColorCalibration settings schema and apply the |
-    | settings now and whenever they change                 |
+    | Apply the color calibration settings now and whenever |
+    | they change                                           |
     \*-----------------------------------------------------*/
-    json                calibration_settings_schema;
-
-    calibration_settings_schema["enabled"]["title"]                         = QT_TRANSLATE_NOOP("Settings", "Enable Color Calibration");
-    calibration_settings_schema["enabled"]["type"]                          = "bool";
-    calibration_settings_schema["enabled"]["description"]                   = QT_TRANSLATE_NOOP("Settings", "Adjust the per-LED colors of the devices listed in the configuration so that LEDs of different brands look alike");
-    calibration_settings_schema["enabled"]["default"]                       = false;
-
-    calibration_settings_schema["devices"]["title"]                         = QT_TRANSLATE_NOOP("Settings", "Calibrated Devices");
-    calibration_settings_schema["devices"]["type"]                          = "array";
-    calibration_settings_schema["devices"]["items"]["type"]                 = "object";
-    calibration_settings_schema["devices"]["visible"]                       = false;
-
-    settings_manager->RegisterSettingsSchema(COLOR_CALIBRATION_SETTINGS_KEY, QT_TRANSLATE_NOOP("Settings", "Color Calibration"), calibration_settings_schema);
     settings_manager->RegisterSettingsManagerCallback(ColorCalibrationSettingsCallback, settings_manager);
     ColorCalibrationSettingsCallback(settings_manager, SETTINGSMANAGER_UPDATE_REASON_SETTINGS_UPDATED);
 

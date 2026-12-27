@@ -470,6 +470,11 @@ OpenRGBDialog::OpenRGBDialog(QWidget *parent) : QMainWindow(parent), ui(new Ui::
     AddManualDevicesSettingsPage();
 
     /*-----------------------------------------------------*\
+    | Add the Color Calibration page                        |
+    \*-----------------------------------------------------*/
+    AddCalibrationPage();
+
+    /*-----------------------------------------------------*\
     | Add the SMBus Tools page if enabled                   |
     \*-----------------------------------------------------*/
     if(ShowI2CTools)
@@ -756,6 +761,23 @@ void OpenRGBDialog::AddSettingsPage()
     TabLabel* SettingsTabLabel = new TabLabel(OpenRGBFont::options, (char *)QT_TR_NOOP("General Settings"), (char *)context, true);
 
     ui->SettingsTabBar->tabBar()->setTabButton(ui->SettingsTabBar->tabBar()->count() - 1, QTabBar::LeftSide, SettingsTabLabel);
+}
+
+void OpenRGBDialog::AddCalibrationPage()
+{
+    /*-----------------------------------------------------*\
+    | Create the Color Calibration page                     |
+    \*-----------------------------------------------------*/
+    CalibrationPage = new OpenRGBCalibrationPage();
+
+    ui->SettingsTabBar->addTab(CalibrationPage, "");
+
+    /*-----------------------------------------------------*\
+    | Create the tab label                                  |
+    \*-----------------------------------------------------*/
+    TabLabel* CalibrationTabLabel = new TabLabel(OpenRGBFont::ledstrip, (char *)QT_TR_NOOP("Color Calibration"), (char *)context, true);
+
+    ui->SettingsTabBar->tabBar()->setTabButton(ui->SettingsTabBar->tabBar()->count() - 1, QTabBar::LeftSide, CalibrationTabLabel);
 }
 
 void OpenRGBDialog::AddManualDevicesSettingsPage()
@@ -1411,6 +1433,14 @@ void OpenRGBDialog::UpdateDevicesList()
     if(device_view_showing)
     {
         ShowLEDView();
+    }
+
+    /*-----------------------------------------------------*\
+    | Update the Color Calibration page if it is shown      |
+    \*-----------------------------------------------------*/
+    if((CalibrationPage != nullptr) && CalibrationPage->isVisible())
+    {
+        CalibrationPage->UpdateDevices();
     }
 }
 
