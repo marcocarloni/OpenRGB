@@ -154,12 +154,33 @@ void RGBController_MSIMotherboard185::SetupZones()
          && (zd->zone_type != MSI_ZONE_J_RAINBOW_3)
          && (zd->zone_type != MSI_ZONE_J_CORSAIR)))
         {
+            /*---------------------------------------------*\
+            | Headers can be given a name, and a size of    |
+            | zero if nothing is connected to them.  They   |
+            | count as configured from the start, so that   |
+            | the user is not asked for their size.         |
+            \*---------------------------------------------*/
+            bool is_header                              = (zd->zone_type == MSI_ZONE_J_RGB_1) || (zd->zone_type == MSI_ZONE_J_RGB_2);
+
+            if(first_run)
+            {
+                zones[zone_idx].flags                   = is_header ? (ZONE_FLAG_MANUALLY_CONFIGURABLE_SIZE | ZONE_FLAG_MANUALLY_CONFIGURABLE_NAME) : 0;
+            }
+
             zones[zone_idx].name                        = zd->name;
             zones[zone_idx].type                        = ZONE_TYPE_SINGLE;
-            zones[zone_idx].flags                       = 0;
-            zones[zone_idx].leds_min                    = maxLeds;
+            zones[zone_idx].leds_min                    = is_header ? 0 : maxLeds;
             zones[zone_idx].leds_max                    = maxLeds;
-            zones[zone_idx].leds_count                  = maxLeds;
+
+            if(!(zones[zone_idx].flags & ZONE_FLAG_MANUALLY_CONFIGURED_SIZE))
+            {
+                zones[zone_idx].leds_count              = maxLeds;
+
+                if(is_header)
+                {
+                    zones[zone_idx].flags              |= ZONE_FLAG_MANUALLY_CONFIGURED_SIZE;
+                }
+            }
         }
         /*--------------------------------------------------\
         | This is a resizable zone on a board that does not |
