@@ -184,6 +184,15 @@ void ColorCalibration::Apply(const std::string& device_name, std::vector<RGBColo
     }
 }
 
+RGBColor ColorCalibration::CalibrateForDevice(const std::string& device_name, RGBColor color)
+{
+    std::lock_guard<std::mutex> guard(mutex);
+
+    int entry_idx = FindEntry(entries, device_name);
+
+    return((entry_idx >= 0) ? Calibrate(color, entries[entry_idx]) : color);
+}
+
 RGBColor ColorCalibration::Calibrate(RGBColor color, const color_calibration_entry& entry)
 {
     float channels[3]   = { (float)RGBGetRValue(color), (float)RGBGetGValue(color), (float)RGBGetBValue(color) };

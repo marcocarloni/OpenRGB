@@ -75,6 +75,7 @@ static const CorsairICueLinkDevice known_devices[] =
 #define CORSAIR_ICUE_LINK_CMD_WRITE_COLOR            {0x06, 0x00}
 #define CORSAIR_ICUE_LINK_CMD_WRITE_COLOR_NEXT       {0x07, 0x00}
 #define CORSAIR_ICUE_LINK_CMD_READ                   {0x08, 0x01}
+#define CORSAIR_ICUE_LINK_CMD_GET_SIZE               {0x09, 0x01}
 #define CORSAIR_ICUE_LINK_CMD_GET_DEVICE_MODE        {0x01, 0x08, 0x01}
 
 //Command modes
@@ -83,6 +84,12 @@ static const CorsairICueLinkDevice known_devices[] =
 #define CORSAIR_ICUE_LINK_MODE_GET_SPEEDS            {0x17,}
 #define CORSAIR_ICUE_LINK_MODE_SET_SPEED             {0x18,}
 #define CORSAIR_ICUE_LINK_MODE_SET_COLOR             {0x22,}
+
+/*----------------------------------------------------------------------------------*\
+| File with the lighting that the hub shows when no program controls it.  The files  |
+| 0x6D60 to 0x6D63 hold the settings of pump and fans and must not be written.       |
+\*----------------------------------------------------------------------------------*/
+#define CORSAIR_ICUE_LINK_FILE_STARTUP_LIGHTING      {0x66, 0x6d}
 
 //Command data types
 #define CORSAIR_ICUE_LINK_DATA_TYPE_GET_DEVICES      {0x21, 0x00}

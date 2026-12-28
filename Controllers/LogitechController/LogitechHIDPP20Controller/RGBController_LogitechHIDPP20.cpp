@@ -3249,6 +3249,16 @@ void RGBController_LogitechHIDPP20::DeviceSaveMode()
     save_pending = false;
 }
 
+bool RGBController_LogitechHIDPP20::SupportsStartupColor()
+{
+    return(controller->SupportsStartupColor());
+}
+
+bool RGBController_LogitechHIDPP20::DeviceSaveStartupColor(RGBColor color)
+{
+    return(controller->SaveStartupColor(RGBGetRValue(color), RGBGetGValue(color), RGBGetBValue(color)));
+}
+
 bool RGBController_LogitechHIDPP20::ReapplyActiveMode()
 {
     std::lock_guard<std::recursive_mutex> frame_guard(controller->TransactionMutex());

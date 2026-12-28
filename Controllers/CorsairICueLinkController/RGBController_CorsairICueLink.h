@@ -32,7 +32,11 @@ public:
 
     void DeviceUpdateMode();
 
+    bool SupportsStartupColor();
+
 private:
+    bool DeviceSaveStartupColor(RGBColor color);
+
     CorsairICueLinkController*                          controller;
     std::thread*                                        keepalive_thread;
     std::atomic<bool>                                   keepalive_thread_run;

@@ -144,6 +144,16 @@ void RGBController_CorsairICueLink::DeviceUpdateMode()
     DeviceUpdateLEDs();
 }
 
+bool RGBController_CorsairICueLink::SupportsStartupColor()
+{
+    return(true);
+}
+
+bool RGBController_CorsairICueLink::DeviceSaveStartupColor(RGBColor color)
+{
+    return(controller->SaveStartupColor(color));
+}
+
 void RGBController_CorsairICueLink::KeepaliveThread()
 {
     while(keepalive_thread_run.load())

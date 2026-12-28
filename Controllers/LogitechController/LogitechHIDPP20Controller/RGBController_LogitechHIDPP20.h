@@ -29,6 +29,9 @@ public:
     void        DeviceUpdateMode();
     void        DeviceSaveMode();
 
+    bool        SupportsStartupColor();
+    bool        DeviceSaveStartupColor(RGBColor color);
+
     bool        ReapplyActiveMode();
 
     LogitechHIDPP20Controller*  GetController() const   { return controller; }

@@ -14,6 +14,7 @@
 #include <vector>
 #include <map>
 #include "LogitechHIDPP20Controller.h"
+#include "LogitechHIDPP20OnboardProfile.h"
 #include "LogitechHIDPP20ReceiverWatcher.h"
 #include "RGBController_LogitechHIDPP20.h"
 #include "LogManager.h"
@@ -7636,3 +7637,31 @@ void LogitechHIDPP20Controller::ReadActiveProfileSector()
     }
 }
 
+bool LogitechHIDPP20Controller::SupportsStartupColor() const
+{
+    return((caps.idx_onboard_profiles != 0) && (caps.device_name.find("G502 X PLUS") != std::string::npos));
+}
+
+bool LogitechHIDPP20Controller::SaveStartupColor(uint8_t red, uint8_t green, uint8_t blue)
+{
+    /*-----------------------------------------------------*\
+    | A repeated write would shift the data that follow, so |
+    | each message is sent once and has time to be answered |
+    \*-----------------------------------------------------*/
+    static constexpr uint16_t           backoff_once[]  = { 0 };
+    static constexpr HIDPP20RetryPolicy policy_once     = { backoff_once, 1, 1000, true, false, "once" };
+
+    if(!SupportsStartupColor() || !device_online.load())
+    {
+        return(false);
+    }
+
+    std::lock_guard<std::recursive_mutex> transaction_guard(transaction_mutex);
+
+    LogitechHIDPP20OnboardProfile profile([this](uint8_t function, const uint8_t* data, uint8_t* answer)
+    {
+        return(SendAcked(caps.idx_onboard_profiles, function, data, 16, answer, 16, policy_once) > 0);
+    });
+
+    return(profile.SaveFixedColor(red, green, blue));
+}

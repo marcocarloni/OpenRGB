@@ -104,9 +104,9 @@ public:
     unsigned int            GetLEDCount();
     unsigned char           GetProtocolVersion();
 
-    void                    SetColorsPerLED(RGBColor* colors);
+    bool                    SetColorsPerLED(RGBColor* colors);
     void                    SetDirect(bool direct);
-    void                    SetEffect(unsigned char mode,
+    bool                    SetEffect(unsigned char mode,
                                       unsigned char speed,
                                       unsigned char direction,
                                       bool          random,

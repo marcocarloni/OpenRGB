@@ -35,6 +35,7 @@ public:
     std::vector<const CorsairICueLinkDevice *>  GetEndpoints();
 
     void                                        UpdateLights(RGBColor* colors, std::size_t num_colors);
+    bool                                        SaveStartupColor(RGBColor color);
 
 private:
     hid_device*                                 dev;
@@ -46,6 +47,9 @@ private:
     DeviceGuardManager*                         guard_manager_ptr;
 
     std::vector<const CorsairICueLinkDevice *>  endpoints;
+
+    bool                                        ReadStartupLighting(std::vector<unsigned char>& lighting);
+    bool                                        WriteStartupLighting(const std::vector<unsigned char>& lighting);
 
     void                                        GetControllerFirmware();
     void                                        GetControllerDevices();

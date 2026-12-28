@@ -23,6 +23,7 @@
 #include "OpenRGBSoftwareInfoPage.h"
 #include "OpenRGBSystemInfoPage.h"
 #include "OpenRGBCalibrationPage.h"
+#include "OpenRGBStartupColorPage.h"
 #include "OpenRGBSupportedDevicesPage.h"
 #include "OpenRGBSettingsPage.h"
 #include "ManualDevicesSettingsPage/ManualDevicesSettingsPage.h"
@@ -91,6 +92,7 @@ private:
     OpenRGBSettingsPage *           SettingsPage;
 
     OpenRGBCalibrationPage *        CalibrationPage     = nullptr;
+    OpenRGBStartupColorPage *       StartupColorPage    = nullptr;
 
     ManualDevicesSettingsPage *     manualDevicesPage;
 
@@ -140,6 +142,7 @@ private:
     void AddSupportedDevicesPage();
     void AddSettingsPage();
     void AddCalibrationPage();
+    void AddStartupColorPage();
     void AddPluginsPage();
     void AddConsolePage();
     void RemoveConsolePage();

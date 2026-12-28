@@ -850,6 +850,38 @@ bool MSIMotherboard185Controller::Update
     }
 }
 
+bool MSIMotherboard185Controller::SaveStaticColor
+    (
+    unsigned char   red,
+    unsigned char   grn,
+    unsigned char   blu
+    )
+{
+    for(std::size_t zone_idx = 0; zone_idx < supported_zones->size(); zone_idx++)
+    {
+        SetMode((*supported_zones)[zone_idx], MSI_MODE_STATIC, MSI_SPEED_LOW, MSI_BRIGHTNESS_LEVEL_100, false);
+        SetZoneColor((*supported_zones)[zone_idx], red, grn, blu, red, grn, blu);
+    }
+
+    /*-----------------------------------------------------*\
+    | The state read from the board may still have the sync |
+    | flags of the direct mode                              |
+    \*-----------------------------------------------------*/
+    data.on_board_led.colorFlags = MSI_COLOR_FLAG_USE_CUSTOM_COLOR | MSI_COLOR_FLAG_SYNC_SETTING_ONBOARD;
+
+    /*-----------------------------------------------------*\
+    | Send a single report with the save flag, as Mystic    |
+    | Light does, and leave the board time to write it      |
+    \*-----------------------------------------------------*/
+    data.save_data  = 1;
+    bool saved      = (hid_send_feature_report(dev, (unsigned char*)&data, sizeof(data)) == sizeof(data));
+    data.save_data  = 0;
+
+    std::this_thread::sleep_for(500ms);
+
+    return(saved);
+}
+
 void MSIMotherboard185Controller::SetZoneColor
     (
     MSI_ZONE        zone,

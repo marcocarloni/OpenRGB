@@ -475,6 +475,11 @@ OpenRGBDialog::OpenRGBDialog(QWidget *parent) : QMainWindow(parent), ui(new Ui::
     AddCalibrationPage();
 
     /*-----------------------------------------------------*\
+    | Add the Startup Color page                            |
+    \*-----------------------------------------------------*/
+    AddStartupColorPage();
+
+    /*-----------------------------------------------------*\
     | Add the SMBus Tools page if enabled                   |
     \*-----------------------------------------------------*/
     if(ShowI2CTools)
@@ -778,6 +783,23 @@ void OpenRGBDialog::AddCalibrationPage()
     TabLabel* CalibrationTabLabel = new TabLabel(OpenRGBFont::ledstrip, (char *)QT_TR_NOOP("Color Calibration"), (char *)context, true);
 
     ui->SettingsTabBar->tabBar()->setTabButton(ui->SettingsTabBar->tabBar()->count() - 1, QTabBar::LeftSide, CalibrationTabLabel);
+}
+
+void OpenRGBDialog::AddStartupColorPage()
+{
+    /*-----------------------------------------------------*\
+    | Create the Startup Color page                         |
+    \*-----------------------------------------------------*/
+    StartupColorPage = new OpenRGBStartupColorPage();
+
+    ui->SettingsTabBar->addTab(StartupColorPage, "");
+
+    /*-----------------------------------------------------*\
+    | Create the tab label                                  |
+    \*-----------------------------------------------------*/
+    TabLabel* StartupColorTabLabel = new TabLabel(OpenRGBFont::ledstrip, (char *)QT_TR_NOOP("Startup Color"), (char *)context, true);
+
+    ui->SettingsTabBar->tabBar()->setTabButton(ui->SettingsTabBar->tabBar()->count() - 1, QTabBar::LeftSide, StartupColorTabLabel);
 }
 
 void OpenRGBDialog::AddManualDevicesSettingsPage()
@@ -1441,6 +1463,14 @@ void OpenRGBDialog::UpdateDevicesList()
     if((CalibrationPage != nullptr) && CalibrationPage->isVisible())
     {
         CalibrationPage->UpdateDevices();
+    }
+
+    /*-----------------------------------------------------*\
+    | Update the Startup Color page if it is shown          |
+    \*-----------------------------------------------------*/
+    if((StartupColorPage != nullptr) && StartupColorPage->isVisible())
+    {
+        StartupColorPage->UpdateDevices();
     }
 }
 

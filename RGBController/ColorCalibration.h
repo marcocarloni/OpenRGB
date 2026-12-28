@@ -64,6 +64,7 @@ public:
 
     bool                        IsActive(const std::string& device_name);
     void                        Apply(const std::string& device_name, std::vector<RGBColor>& colors);
+    RGBColor                    CalibrateForDevice(const std::string& device_name, RGBColor color);
 
 private:
     std::mutex                              mutex;

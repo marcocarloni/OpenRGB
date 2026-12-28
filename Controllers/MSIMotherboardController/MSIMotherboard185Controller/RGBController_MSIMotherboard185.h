@@ -32,7 +32,11 @@ public:
     void        DeviceUpdateMode();
     void        DeviceSaveMode();
 
+    bool        SupportsStartupColor();
+
 private:
+    bool        DeviceSaveStartupColor(RGBColor color);
+
     void        SetupModes();
     void        UpdateLed
                     (

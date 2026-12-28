@@ -71,7 +71,7 @@ std::string CorsairDRAMController::GetDeviceVersion()
     return(firmware_version);
 }
 
-void CorsairDRAMController::SetColorsPerLED(RGBColor* colors)
+bool CorsairDRAMController::SetColorsPerLED(RGBColor* colors)
 {
     /*-----------------------------------------------------*\
     | Get LED count from device list                        |
@@ -87,7 +87,7 @@ void CorsairDRAMController::SetColorsPerLED(RGBColor* colors)
         if(protocol_version < 4)
         {
             LOG_ERROR("[%s] Protocol version %d tried to use direct mode, ignoring", CORSAIR_DRAM_NAME, protocol_version);
-            return;
+            return false;
         }
 
         /*-------------------------------------------------*\
@@ -270,7 +270,11 @@ void CorsairDRAMController::SetColorsPerLED(RGBColor* colors)
         | Remember to delete the data buffer                |
         \*-------------------------------------------------*/
         delete[] color_data_packet;
+
+        return(calc_crc == device_crc);
     }
+
+    return true;
 }
 
 void CorsairDRAMController::SetDirect(bool direct)
@@ -278,7 +282,7 @@ void CorsairDRAMController::SetDirect(bool direct)
     direct_mode = direct;
 }
 
-void CorsairDRAMController::SetEffect
+bool CorsairDRAMController::SetEffect
     (
     unsigned char mode,
     unsigned char speed,
@@ -310,7 +314,7 @@ void CorsairDRAMController::SetEffect
 
     if(direct_mode)
     {
-        return;
+        return true;
     }
 
     /*-----------------------------------------------------*\
@@ -374,6 +378,8 @@ void CorsairDRAMController::SetEffect
         bus->i2c_smbus_write_byte_data(dev, CORSAIR_DRAM_REG_WRITE_CONFIGURATION, CORSAIR_DRAM_ID_EFFECT_CONFIGURATION);
         WaitReady();
     }
+
+    return(calc_crc == device_crc);
 }
 
 bool CorsairDRAMController::WaitReady()

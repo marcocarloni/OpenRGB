@@ -251,6 +251,7 @@ void OpenRGBCalibrationPage::UpdateDevices()
     std::vector<bool>                    old_used(old_entries.size(), false);
 
     entries.clear();
+    entry_texts.clear();
     other_entries.clear();
 
     for(RGBController* controller : ResourceManager::get()->GetRGBControllers())
@@ -285,6 +286,7 @@ void OpenRGBCalibrationPage::UpdateDevices()
         }
 
         entries.push_back(entry);
+        entry_texts.push_back(GetDeviceText(controller));
     }
 
     for(std::size_t old_idx = 0; old_idx < old_entries.size(); old_idx++)
@@ -316,7 +318,7 @@ void OpenRGBCalibrationPage::RebuildDevices()
 
     for(std::size_t entry_idx = 0; entry_idx < entries.size(); entry_idx++)
     {
-        QGroupBox*   group  = new QGroupBox(QString::fromStdString(entries[entry_idx].name));
+        QGroupBox*   group  = new QGroupBox(entry_texts[entry_idx]);
         QGridLayout* layout = new QGridLayout(group);
 
         AddSlider(layout, 0, tr("Red"),   "", entry_idx, &color_calibration_entry::red,   0,  100);
@@ -486,6 +488,34 @@ void OpenRGBCalibrationPage::OnTimer()
         refresh_leds = false;
         RefreshLEDs();
     }
+}
+
+/*---------------------------------------------------------*\
+| Name of a device as shown to the user, followed by the    |
+| names given to its zones, if any                          |
+\*---------------------------------------------------------*/
+QString OpenRGBCalibrationPage::GetDeviceText(RGBController* controller)
+{
+    QString     text = QString::fromStdString(controller->GetDisplayName());
+    QStringList zone_names;
+
+    for(std::size_t zone_idx = 0; zone_idx < controller->GetZoneCount(); zone_idx++)
+    {
+        if((controller->GetZoneFlags((unsigned int)zone_idx) & ZONE_FLAG_MANUALLY_CONFIGURED_NAME) && (controller->GetZoneLEDsCount((unsigned int)zone_idx) > 0))
+        {
+            zone_names.append(QString::fromStdString(controller->GetZoneDisplayName((unsigned int)zone_idx)));
+        }
+    }
+
+    if(!zone_names.isEmpty())
+    {
+        text += " (" + zone_names.join(", ") + ")";
+    }
+
+    /*-----------------------------------------------------*\
+    | A single & would be shown as a shortcut               |
+    \*-----------------------------------------------------*/
+    return(text.replace("&", "&&"));
 }
 
 void OpenRGBCalibrationPage::RefreshLEDs()

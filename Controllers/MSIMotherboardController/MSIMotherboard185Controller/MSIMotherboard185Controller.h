@@ -89,6 +89,13 @@ public:
                         bool save
                         );
 
+    bool            SaveStaticColor
+                        (
+                        unsigned char   red,
+                        unsigned char   grn,
+                        unsigned char   blu
+                        );
+
     std::string     GetDeviceName();
     std::string     GetDeviceLocation();
     std::string     GetFWVersion();

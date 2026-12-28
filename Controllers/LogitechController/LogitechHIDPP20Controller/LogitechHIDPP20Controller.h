@@ -848,6 +848,14 @@ public:
     bool            QueryExternalPower();
     void            FlushResponseQueue();
 
+    /*-----------------------------------------------------*\
+    | Fixed color in the onboard profiles (0x8100), shown   |
+    | when no program controls the device.  Only for models |
+    | on which the layout of the profiles was checked.      |
+    \*-----------------------------------------------------*/
+    bool            SupportsStartupColor() const;
+    bool            SaveStartupColor(uint8_t red, uint8_t green, uint8_t blue);
+
 private:
     hid_device*                 dev;
     hid_device*                 dev_perkey_vl;  /* 0x8080: very-long (0x12) write handle (usage 0x0604); nullptr if absent */

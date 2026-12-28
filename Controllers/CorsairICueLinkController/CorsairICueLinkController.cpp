@@ -11,7 +11,9 @@
 |   SPDX-License-Identifier: GPL-2.0-or-later               |
 \*---------------------------------------------------------*/
 
+#include <algorithm>
 #include <cstring>
+#include <iterator>
 #include <LogManager.h>
 
 #include "CorsairDeviceGuard.h"
@@ -180,6 +182,121 @@ void CorsairICueLinkController::UpdateLights(RGBColor* colors, std::size_t num_c
     }
 
     Write(CORSAIR_ICUE_LINK_MODE_SET_COLOR, CORSAIR_ICUE_LINK_DATA_TYPE_SET_COLOR, color_data, CORSAIR_ICUE_ENDPOINT_TYPE_COLOR);
+}
+
+/*---------------------------------------------------------*\
+| An answer repeats the command and gives 0 if it succeeded |
+\*---------------------------------------------------------*/
+static bool AnswerIsOK(const std::vector<unsigned char>& answer, unsigned char command)
+{
+    return((answer.size() > 3) && (answer[2] == command) && (answer[3] == 0));
+}
+
+/*---------------------------------------------------------*\
+| A fixed color for all devices looks like this:            |
+|   7E 20                   type of the file                |
+|   09 00 00 00 01          fixed color                     |
+|   AA BB GG RR             opacity and color               |
+|   NN CC CC CC ...         number of channels and channels |
+\*---------------------------------------------------------*/
+static const unsigned char  STARTUP_LIGHTING_HEADER[]   = { 0x7E, 0x20, 0x09, 0x00, 0x00, 0x00, 0x01, 0xFF };
+static const std::size_t    STARTUP_LIGHTING_COLOR      = sizeof(STARTUP_LIGHTING_HEADER);
+static const std::size_t    STARTUP_LIGHTING_CHANNELS   = STARTUP_LIGHTING_COLOR + 3;
+
+static bool IsFixedColor(const std::vector<unsigned char>& lighting)
+{
+    return((lighting.size() > STARTUP_LIGHTING_CHANNELS + 1)
+        && std::equal(std::begin(STARTUP_LIGHTING_HEADER), std::end(STARTUP_LIGHTING_HEADER), lighting.begin())
+        && (lighting.size() == STARTUP_LIGHTING_CHANNELS + 1 + lighting[STARTUP_LIGHTING_CHANNELS]));
+}
+
+bool CorsairICueLinkController::ReadStartupLighting(std::vector<unsigned char>& lighting)
+{
+    std::vector<unsigned char> file = CORSAIR_ICUE_LINK_FILE_STARTUP_LIGHTING;
+    bool                       ok   = false;
+
+    lighting.clear();
+
+    SendCommand(CORSAIR_ICUE_LINK_CMD_CLOSE_ENDPOINT, { }, { });
+
+    if(AnswerIsOK(SendCommand(CORSAIR_ICUE_LINK_CMD_OPEN_ENDPOINT, file, { }), 0x0D))
+    {
+        std::vector<unsigned char> size_answer = SendCommand(CORSAIR_ICUE_LINK_CMD_GET_SIZE, { }, { });
+        std::vector<unsigned char> data_answer = SendCommand(CORSAIR_ICUE_LINK_CMD_READ,     { }, { });
+
+        if(AnswerIsOK(size_answer, 0x09) && AnswerIsOK(data_answer, 0x08))
+        {
+            /*---------------------------------------------*\
+            | Only sizes that fit in a single answer        |
+            \*---------------------------------------------*/
+            std::size_t size = size_answer[6];
+
+            if((size > 0) && (size_answer[7] == 0) && (size_answer[8] == 0) && (size_answer[9] == 0))
+            {
+                lighting.assign(data_answer.begin() + 4, data_answer.begin() + 4 + size);
+                ok = true;
+            }
+        }
+    }
+
+    SendCommand(CORSAIR_ICUE_LINK_CMD_CLOSE_ENDPOINT, { }, { });
+
+    return(ok);
+}
+
+bool CorsairICueLinkController::WriteStartupLighting(const std::vector<unsigned char>& lighting)
+{
+    std::vector<unsigned char> file = CORSAIR_ICUE_LINK_FILE_STARTUP_LIGHTING;
+    std::vector<unsigned char> data = { (unsigned char)lighting.size(), 0x00, 0x00, 0x00 };
+    bool                       ok   = false;
+
+    data.insert(data.end(), lighting.begin(), lighting.end());
+
+    SendCommand(CORSAIR_ICUE_LINK_CMD_CLOSE_ENDPOINT, { }, { });
+
+    if(AnswerIsOK(SendCommand(CORSAIR_ICUE_LINK_CMD_OPEN_ENDPOINT, file, { }), 0x0D)
+    && AnswerIsOK(SendCommand(CORSAIR_ICUE_LINK_CMD_GET_SIZE, { }, { }), 0x09))
+    {
+        ok = AnswerIsOK(SendCommand(CORSAIR_ICUE_LINK_CMD_WRITE, data, { }), 0x06);
+    }
+
+    SendCommand(CORSAIR_ICUE_LINK_CMD_CLOSE_ENDPOINT, { }, { });
+
+    return(ok);
+}
+
+bool CorsairICueLinkController::SaveStartupColor(RGBColor color)
+{
+    /*-----------------------------------------------------*\
+    | Keep every other command away until this is done      |
+    \*-----------------------------------------------------*/
+    DeviceGuardLock             lock = guard_manager_ptr->AwaitExclusiveAccess();
+    std::vector<unsigned char>  old_lighting;
+
+    /*-----------------------------------------------------*\
+    | Only change the color of a fixed color.  Any other    |
+    | content is not known well enough to be replaced.      |
+    \*-----------------------------------------------------*/
+    if(!ReadStartupLighting(old_lighting) || !IsFixedColor(old_lighting))
+    {
+        LOG_WARNING("[CorsairICueLinkController] The stored lighting is not a fixed color, not changed");
+        return(false);
+    }
+
+    std::vector<unsigned char>  new_lighting = old_lighting;
+
+    new_lighting[STARTUP_LIGHTING_COLOR + 0] = RGBGetBValue(color);
+    new_lighting[STARTUP_LIGHTING_COLOR + 1] = RGBGetGValue(color);
+    new_lighting[STARTUP_LIGHTING_COLOR + 2] = RGBGetRValue(color);
+
+    if(new_lighting == old_lighting)
+    {
+        return(true);
+    }
+
+    std::vector<unsigned char>  read_lighting;
+
+    return(WriteStartupLighting(new_lighting) && ReadStartupLighting(read_lighting) && (read_lighting == new_lighting));
 }
 
 std::vector<std::vector<unsigned char>> CorsairICueLinkController::ProcessMultiChunkPacket(const std::vector<unsigned char>& data, size_t max_chunk_size)

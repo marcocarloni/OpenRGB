@@ -2119,6 +2119,60 @@ void RGBController::CallDeviceWithCalibratedColors(const std::function<void()>& 
     AccessMutex.unlock();
 }
 
+bool RGBController::SupportsStartupColor()
+{
+    return(false);
+}
+
+bool RGBController::DeviceSaveStartupColor(RGBColor /*color*/)
+{
+    /*-----------------------------------------------------*\
+    | If not implemented by controller, does nothing        |
+    \*-----------------------------------------------------*/
+    return(false);
+}
+
+bool RGBController::SaveStartupColor(RGBColor color)
+{
+    if(!SupportsStartupColor())
+    {
+        return(false);
+    }
+
+    if(color_calibration_allowed)
+    {
+        color = ColorCalibration::get()->CalibrateForDevice(name, color);
+    }
+
+    AccessMutex.lock();
+    DeviceMutex.lock();
+
+    int  old_mode   = active_mode;
+    bool saved      = DeviceSaveStartupColor(color);
+    bool changed    = (active_mode != old_mode);
+    bool per_led    = (active_mode >= 0) && (active_mode < (int)modes.size()) && (modes[active_mode].color_mode == MODE_COLORS_PER_LED);
+
+    DeviceMutex.unlock();
+    AccessMutex.unlock();
+
+    LOG_INFO("[%s] Startup color #%02X%02X%02X %s", name.c_str(), RGBGetRValue(color), RGBGetGValue(color), RGBGetBValue(color), saved ? "saved" : "NOT saved");
+
+    /*-----------------------------------------------------*\
+    | Show the normal colors again                          |
+    \*-----------------------------------------------------*/
+    if(per_led)
+    {
+        UpdateLEDsInternal();
+    }
+
+    if(changed)
+    {
+        SignalUpdate(RGBCONTROLLER_UPDATE_REASON_UPDATEMODE);
+    }
+
+    return(saved);
+}
+
 void RGBController::DeviceCallThreadFunction()
 {
     CallFlag_UpdateLEDs = false;

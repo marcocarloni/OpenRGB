@@ -337,6 +337,24 @@ void RGBController_MSIMotherboard185::DeviceSaveMode()
     controller->Update(true);
 }
 
+bool RGBController_MSIMotherboard185::SupportsStartupColor()
+{
+    return(true);
+}
+
+bool RGBController_MSIMotherboard185::DeviceSaveStartupColor(RGBColor color)
+{
+    bool saved = controller->SaveStaticColor(RGBGetRValue(color), RGBGetGValue(color), RGBGetBValue(color));
+
+    /*-----------------------------------------------------*\
+    | The board now shows the saved color, go back to the   |
+    | active mode without saving it                         |
+    \*-----------------------------------------------------*/
+    DeviceUpdateMode();
+
+    return(saved);
+}
+
 void RGBController_MSIMotherboard185::SetupModes()
 {
     constexpr unsigned int PER_LED_ONLY = MODE_FLAG_HAS_BRIGHTNESS | MODE_FLAG_HAS_SPEED | MODE_FLAG_HAS_PER_LED_COLOR | MODE_FLAG_MANUAL_SAVE;

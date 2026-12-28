@@ -21,6 +21,7 @@
 #include <QWidget>
 #include <nlohmann/json.hpp>
 #include "ColorCalibration.h"
+#include "RGBController.h"
 
 class OpenRGBCalibrationPage : public QWidget
 {
@@ -31,6 +32,9 @@ public:
     ~OpenRGBCalibrationPage();
 
     void UpdateDevices();
+
+    static void RefreshLEDs();
+    static QString GetDeviceText(RGBController* controller);
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -50,7 +54,6 @@ private:
     void AddSlider(QGridLayout* layout, int row, const QString& text, const QString& tooltip, std::size_t entry_idx, int color_calibration_entry::* value, int minimum, int maximum);
     void Apply();
     void RebuildDevices();
-    void RefreshLEDs();
     void SetChanged(bool new_changed);
     void UpdateText();
     nlohmann::json GetSettings();
@@ -60,6 +63,7 @@ private:
     | in the settings that match none of them               |
     \*-----------------------------------------------------*/
     std::vector<color_calibration_entry>    entries;
+    std::vector<QString>                    entry_texts;
     std::vector<color_calibration_entry>    other_entries;
 
     bool            changed         = false;

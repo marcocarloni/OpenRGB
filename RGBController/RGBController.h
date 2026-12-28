@@ -364,6 +364,22 @@ private:
 protected:
     bool                    color_calibration_allowed = true;
 
+    /*-----------------------------------------------------*\
+    | Store a fixed color in the memory of the device.  To  |
+    | be implemented by devices that support it.  Returns   |
+    | true only if the device accepted the color.           |
+    \*-----------------------------------------------------*/
+    virtual bool            DeviceSaveStartupColor(RGBColor color);
+
+public:
+    /*-----------------------------------------------------*\
+    | Startup color: the fixed color that the device shows  |
+    | by itself when no program controls it.  The color     |
+    | calibration is applied to it.                         |
+    \*-----------------------------------------------------*/
+    virtual bool            SupportsStartupColor();
+    bool                    SaveStartupColor(RGBColor color);
+
 private:
 
     /*-----------------------------------------------------*\

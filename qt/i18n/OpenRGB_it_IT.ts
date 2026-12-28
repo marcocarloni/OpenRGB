@@ -923,6 +923,10 @@
 <context>
     <name>OpenRGBDialog</name>
     <message>
+        <source>Startup Color</source>
+        <translation>Colore all&apos;accensione</translation>
+    </message>
+    <message>
         <source>Color Calibration</source>
         <translation>Calibrazione colori</translation>
     </message>
@@ -1587,6 +1591,41 @@
         <location filename="../OpenRGBSoftwareInfoPage/OpenRGBSoftwareInfoPage.cpp" line="62"/>
         <source>Unsupported</source>
         <translation>Non supportato</translation>
+    </message>
+</context>
+<context>
+    <name>OpenRGBStartupColorPage</name>
+    <message>
+        <source>The color that the devices show by themselves, from power-on until OpenRGB starts and after it is closed. It is written to the memory of the devices only when you press the button. The color calibration is applied to it.</source>
+        <translation>Il colore che i dispositivi mostrano da soli, dall&apos;accensione fino all&apos;avvio di OpenRGB e dopo la sua chiusura. Viene scritto nella memoria dei dispositivi solo quando premi il pulsante, con la calibrazione dei colori già applicata.</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Colore:</translation>
+    </message>
+    <message>
+        <source>Show it on the LEDs now</source>
+        <translation>Mostralo adesso sui LED</translation>
+    </message>
+    <message>
+        <source>Save to the devices</source>
+        <translation>Salva nei dispositivi</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>Salvato</translation>
+    </message>
+    <message>
+        <source>Not saved. If the device is asleep, wake it up and try again.</source>
+        <translation>Non salvato. Se il dispositivo è in riposo, risveglialo e riprova.</translation>
+    </message>
+    <message>
+        <source>No devices found.</source>
+        <translation>Nessun dispositivo trovato.</translation>
+    </message>
+    <message>
+        <source>Not available for: %1</source>
+        <translation>Non disponibile per: %1</translation>
     </message>
 </context>
 <context>

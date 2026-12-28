@@ -322,3 +322,63 @@ void RGBController_CorsairDRAM::DeviceUpdateMode()
 
     std::this_thread::sleep_for(std::chrono::milliseconds(15));
 }
+
+bool RGBController_CorsairDRAM::SupportsStartupColor()
+{
+    /*-----------------------------------------------------*\
+    | Without direct mode every color update is a write to  |
+    | the memory, so a startup color would not last         |
+    \*-----------------------------------------------------*/
+    return(controller->GetProtocolVersion() >= 4);
+}
+
+bool RGBController_CorsairDRAM::DeviceSaveStartupColor(RGBColor color)
+{
+    /*-----------------------------------------------------*\
+    | The colors of the Custom mode are kept in the memory  |
+    | of the module.  Write them once, then go back to      |
+    | direct mode, which does not use the memory.           |
+    \*-----------------------------------------------------*/
+    int direct_mode_idx = -1;
+    int custom_mode_idx = -1;
+
+    for(std::size_t mode_idx = 0; mode_idx < modes.size(); mode_idx++)
+    {
+        if(modes[mode_idx].value == CORSAIR_DRAM_MODE_DIRECT)
+        {
+            direct_mode_idx = (int)mode_idx;
+        }
+        else if(modes[mode_idx].value == CORSAIR_DRAM_MODE_STATIC)
+        {
+            custom_mode_idx = (int)mode_idx;
+        }
+    }
+
+    if((direct_mode_idx < 0) || (custom_mode_idx < 0))
+    {
+        return(false);
+    }
+
+    std::vector<RGBColor> startup_colors(colors.size(), color);
+
+    controller->SetDirect(false);
+
+    bool saved = controller->SetEffect(modes[custom_mode_idx].value,
+                                       modes[custom_mode_idx].speed,
+                                       CORSAIR_DRAM_DIRECTION_LEFT,
+                                       false,
+                                       (unsigned char)modes[custom_mode_idx].brightness,
+                                       0, 0, 0, 0, 0, 0);
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(15));
+
+    if(saved)
+    {
+        saved = controller->SetColorsPerLED(startup_colors.data());
+    }
+
+    controller->SetDirect(true);
+    active_mode = direct_mode_idx;
+
+    return(saved);
+}

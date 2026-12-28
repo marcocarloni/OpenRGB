@@ -29,6 +29,10 @@ public:
 
     void DeviceUpdateMode();
 
+    bool SupportsStartupColor();
+
 private:
+    bool DeviceSaveStartupColor(RGBColor color);
+
     CorsairDRAMController* controller;
 };
