@@ -321,6 +321,12 @@ protected:
 
 private:
     /*-----------------------------------------------------*\
+    | Device thread functions                               |
+    \*-----------------------------------------------------*/
+    void                    QueueDeviceCall(std::atomic<bool>& call_flag);
+    void                    StopDeviceCallThread();
+
+    /*-----------------------------------------------------*\
     | Device thread variables                               |
     \*-----------------------------------------------------*/
     std::thread*            DeviceCallThread;
@@ -335,6 +341,7 @@ private:
     \*-----------------------------------------------------*/
     std::mutex              DeviceCallMutex;
     std::condition_variable DeviceCallDone;
+    std::condition_variable DeviceCallQueued;
     bool                    DeviceCallActive;
 
     /*-----------------------------------------------------*\

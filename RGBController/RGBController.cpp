@@ -98,6 +98,8 @@ RGBController::RGBController()
     /*-----------------------------------------------------*\
     | Initialize device thread                              |
     \*-----------------------------------------------------*/
+    CallFlag_UpdateLEDs = false;
+    CallFlag_UpdateMode = false;
     DeviceCallActive    = false;
     DeviceThreadRunning = true;
     DeviceCallThread    = new std::thread(&RGBController::DeviceCallThreadFunction, this);
@@ -112,9 +114,7 @@ RGBController::~RGBController()
     {
         LOG_ERROR("[RGBController] %s: Device thread still active in base class destructor, ensure Shutdown() was called from inherited destructor", name.c_str());
 
-        DeviceThreadRunning = false;
-        DeviceCallThread->join();
-        delete DeviceCallThread;
+        StopDeviceCallThread();
     }
 
     /*-----------------------------------------------------*\
@@ -1977,9 +1977,7 @@ void RGBController::Shutdown()
     /*-----------------------------------------------------*\
     | Stop device thread                                    |
     \*-----------------------------------------------------*/
-    DeviceThreadRunning = false;
-    DeviceCallThread->join();
-    delete DeviceCallThread;
+    StopDeviceCallThread();
 
     /*-----------------------------------------------------*\
     | Lock the access mutex                                 |
@@ -2025,7 +2023,7 @@ void RGBController::WaitForDeviceUpdate()
 
 void RGBController::UpdateLEDs()
 {
-    CallFlag_UpdateLEDs = true;
+    QueueDeviceCall(CallFlag_UpdateLEDs);
 
     SignalUpdate(RGBCONTROLLER_UPDATE_REASON_UPDATELEDS);
 }
@@ -2046,7 +2044,7 @@ void RGBController::UpdateSingleLED(int led)
 
 void RGBController::UpdateMode()
 {
-    CallFlag_UpdateMode = true;
+    QueueDeviceCall(CallFlag_UpdateMode);
 
     SignalUpdate(RGBCONTROLLER_UPDATE_REASON_UPDATEMODE);
 }
@@ -2173,13 +2171,48 @@ bool RGBController::SaveStartupColor(RGBColor color)
     return(saved);
 }
 
+void RGBController::QueueDeviceCall(std::atomic<bool>& call_flag)
+{
+    /*-----------------------------------------------------*\
+    | Set the flag with the mutex locked so that the device |
+    | thread cannot miss it between checking the flags and  |
+    | going to sleep                                        |
+    \*-----------------------------------------------------*/
+    DeviceCallMutex.lock();
+    call_flag = true;
+    DeviceCallMutex.unlock();
+
+    DeviceCallQueued.notify_one();
+}
+
+void RGBController::StopDeviceCallThread()
+{
+    DeviceCallMutex.lock();
+    DeviceThreadRunning = false;
+    DeviceCallMutex.unlock();
+
+    DeviceCallQueued.notify_one();
+
+    DeviceCallThread->join();
+    delete DeviceCallThread;
+}
+
 void RGBController::DeviceCallThreadFunction()
 {
-    CallFlag_UpdateLEDs = false;
-    CallFlag_UpdateMode = false;
-
     while(DeviceThreadRunning.load() == true)
     {
+        /*-------------------------------------------------*\
+        | Sleep until there is something to do              |
+        \*-------------------------------------------------*/
+        {
+            std::unique_lock<std::mutex> wait_lock(DeviceCallMutex);
+
+            DeviceCallQueued.wait(wait_lock, [this]
+            {
+                return(CallFlag_UpdateLEDs.load() || CallFlag_UpdateMode.load() || !DeviceThreadRunning.load());
+            });
+        }
+
         /*-------------------------------------------------*\
         | Snapshot both flags at the same time to prevent   |
         | scenario where an UpdateMode->UpdateLEDs sequence |
@@ -2469,7 +2502,7 @@ void RGBController::SetupColors()
 
 void RGBController::UpdateLEDsInternal()
 {
-    CallFlag_UpdateLEDs = true;
+    QueueDeviceCall(CallFlag_UpdateLEDs);
 }
 
 /*---------------------------------------------------------*\

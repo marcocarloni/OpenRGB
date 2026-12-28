@@ -33,6 +33,15 @@ static void UpdateCallback(void * this_ptr, unsigned int update_reason, void * /
 {
     OpenRGBDevicePage * this_obj = (OpenRGBDevicePage *)this_ptr;
 
+    /*-----------------------------------------------------*\
+    | New colors only repaint the device view, which paints |
+    | the current colors by itself when it is shown         |
+    \*-----------------------------------------------------*/
+    if((update_reason == RGBCONTROLLER_UPDATE_REASON_UPDATELEDS) && !this_obj->IsPageVisible())
+    {
+        return;
+    }
+
     QMetaObject::invokeMethod(this_obj, "UpdateInterface", Qt::QueuedConnection, Q_ARG(unsigned int, update_reason));
 }
 
@@ -2061,6 +2070,28 @@ void OpenRGBDevicePage::UpdateInterface(unsigned int update_reason)
         ui->DeviceViewBox->repaint();
         break;
     }
+}
+
+/*---------------------------------------------------------*\
+| Page visibility                                           |
+\*---------------------------------------------------------*/
+bool OpenRGBDevicePage::IsPageVisible()
+{
+    return(PageVisible.load());
+}
+
+void OpenRGBDevicePage::showEvent(QShowEvent *event)
+{
+    PageVisible = true;
+
+    QFrame::showEvent(event);
+}
+
+void OpenRGBDevicePage::hideEvent(QHideEvent *event)
+{
+    PageVisible = false;
+
+    QFrame::hideEvent(event);
 }
 
 /*---------------------------------------------------------*\

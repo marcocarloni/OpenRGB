@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <QFrame>
 #include "RGBController.h"
 
@@ -61,6 +62,7 @@ private:
     bool InvertedBrightness = false;
     bool InvertedSpeed      = false;
     bool ModeUpdatePending  = false;
+    std::atomic<bool> PageVisible{false};
     bool MultipleSelected   = false;
     bool UpdateHex          = true;
 
@@ -92,6 +94,9 @@ private:
     void SetSelectedZone(bool selected_all_zones, int selected_zone, int selected_segment);
     QString ModeDescription(const std::string mode_name);
 
+public:
+    bool IsPageVisible();
+
 private slots:
     /*-----------------------------------------------------*\
     | Callback handler                                      |
@@ -102,6 +107,12 @@ private slots:
     | Retranslate Event Slot                                |
     \*-----------------------------------------------------*/
     void changeEvent(QEvent *event);
+
+    /*-----------------------------------------------------*\
+    | Track whether the page can be seen                    |
+    \*-----------------------------------------------------*/
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
     /*-----------------------------------------------------*\
     | UI Control Slots                                      |
